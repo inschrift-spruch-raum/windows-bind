@@ -1,0 +1,15 @@
+[package]
+name = "bindfs"
+version = "0.1.0"
+description = "A user-mode file system framework based on Windows' Bind Link API and Bind Filter API"
+edition = "2024"
+rust-version = "1.100"
+authors = ["inschrift.spruch.raum <inschrift.spruch.raum@outlook.com>"]
+license = "MIT"
+publish = true
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"
+
+[dependencies]
