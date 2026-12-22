@@ -70,6 +70,8 @@ HRESULT WINAPI BfGenerateBatchedConfig(LPCWSTR config, ULONG configBytes, LPVOID
 
 `BfGetMappings` 的 [go-winio 声明][w-decl]列出 `VOLUME=0x1`、`SILO=0x2`、`USER=0x4` 三个模式。第一方直接使用的是 `VOLUME`：job/SID 为空，传卷上一个存在的路径。[charles-cty 的 Server 2025 实验][c-query]另观察到以 silo job 句柄查询及带 SID 的用户查询示例；未证实有一次列出所有卷、所有 silo 或所有 SID 的开关。
 
+本机 `bindfltapi.dll` 的 IDA 反编译进一步恢复了两个 D 级导出的部分调用布局：`BfConfigureFilter` 接收可读写消息缓冲区和 `ULONG` 字节数；`BfGenerateMappingConfiguration` 的第 4、5 参数是根路径和目标路径，第 6、7 参数是例外路径数组及计数，第 8、9 参数是输出大小指针和由函数分配的输出缓冲区指针。前者的私有消息格式，以及后者的前 3 个配置参数（其中第 1 个参与 flags 解析）仍未公开，RDL 只把已恢复的槽位命名，不能据此当作受支持原型。
+
 [go-winio 布局][w-layout]使用 12 字节响应头（`Size`、`Status`、`MappingCount`）、20 字节映射项（虚拟根长度/偏移、Flags、目标数、目标表偏移）、8 字节目标项（长度和偏移），字段为 32 位小端，路径数据按 UTF-16LE 读取。[Nukem9 的布局][n-layout]把 `Status` 当作 `NTSTATUS`；解析时分别校验外层返回值、响应头状态及所有计数/偏移/长度，不能把固定分配 256 KiB 当成协议上限，也不要假设空缓冲区探测对所有构建有效。
 
 ### `BfSetupFilter` 标志：名字不等于契约

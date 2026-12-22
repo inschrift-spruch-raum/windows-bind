@@ -1,12 +1,20 @@
 [package]
 name = "bindfs-sys"
-description = "Low-level system bindings for bindfs"
+description = "Raw Windows Bind Link and Bind Filter API imports"
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+windows-link.workspace = true
+
+[build-dependencies]
+windows-bindgen.workspace = true
+windows-rdl.workspace = true
 
 [lints]
 workspace = true

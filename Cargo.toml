@@ -1,5 +1,6 @@
 [workspace]
 members = ["bindfs-sys"]
+default-members = [".", "bindfs-sys"]
 resolver = "3"
 
 [workspace.package]
@@ -9,6 +10,11 @@ rust-version = "1.100"
 authors = ["inschrift.spruch.raum <inschrift.spruch.raum@outlook.com>"]
 license = "MIT"
 publish = true
+
+[workspace.dependencies]
+windows-bindgen = "=0.104.0"
+windows-link = "=0.101.0"
+windows-rdl = "=0.102.0"
 
 [workspace.lints.clippy]
 all = "warn"
