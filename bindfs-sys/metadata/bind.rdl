@@ -1,5 +1,6 @@
 // Bind Link is the documented Win32 API. Bf* exports are undocumented Bind Filter APIs;
 // their evidence level and any incomplete ABI information are noted next to each declaration.
+// Reuse standard Win32 aliases from windows-rs default WinMD with fully qualified paths.
 #[win32]
 mod Windows {
     mod Win32 {
@@ -37,148 +38,151 @@ mod Windows {
                 }
 
                 struct BINDFLT_GET_MAPPINGS_TARGET_ENTRY {
-                    TargetRootLength: u32,
-                    TargetRootOffset: u32,
+                    TargetRootLength: Windows::Win32::ULONG,
+                    TargetRootOffset: Windows::Win32::ULONG,
                 }
 
                 struct BINDFLT_GET_MAPPINGS_ENTRY {
-                    VirtRootLength: u32,
-                    VirtRootOffset: u32,
-                    Flags: u32,
-                    NumberOfTargets: u32,
-                    TargetEntriesOffset: u32,
+                    VirtRootLength: Windows::Win32::ULONG,
+                    VirtRootOffset: Windows::Win32::ULONG,
+                    Flags: Windows::Win32::ULONG,
+                    NumberOfTargets: Windows::Win32::ULONG,
+                    TargetEntriesOffset: Windows::Win32::ULONG,
                 }
 
                 // The native response ends this fixed 12-byte header with a flexible array.
                 // Mapping entries follow immediately and are decoded from the returned buffer.
                 struct BINDFLT_GET_MAPPINGS_INFO {
-                    Size: u32,
-                    Status: i32,
-                    MappingCount: u32,
+                    Size: Windows::Win32::ULONG,
+                    Status: Windows::Win32::NTSTATUS,
+                    MappingCount: Windows::Win32::ULONG,
                     Entries: [BINDFLT_GET_MAPPINGS_ENTRY; 0],
                 }
 
                 // The internal TrackWritesFromSilo descriptor is observed as two 32-bit
                 // offset/byte-length fields. It is not a documented Windows contract.
                 struct BIND_FLT_PATH_DESCRIPTOR {
-                    Offset: u32,
-                    LengthBytes: u32,
+                    Offset: Windows::Win32::ULONG,
+                    LengthBytes: Windows::Win32::ULONG,
                 }
 
                 // WDK-only minifilter callback context; not a user-mode DLL export.
                 struct VETO_BINDING_ECP_CONTEXT {
-                    ShouldVetoBinding: u8,
+                    ShouldVetoBinding: Windows::Win32::BOOLEAN,
                 }
 
-                const GUID_ECP_TYPE_VETO_BINDING: GUID = 0x41778682_63fc_4956_86c5_2a4b79d251af;
+                const GUID_ECP_TYPE_VETO_BINDING: Windows::Win32::GUID =
+                    0x41778682_63fc_4956_86c5_2a4b79d251af;
 
-                // Public Win32 API. RDL pointer and integer types match bindlink.h.
+                // Public Win32 API using aliases from the default WinMD metadata.
                 #[library("bindfltapi.dll")]
                 extern fn CreateBindLink(
-                    #[in] VirtualPath: *const u16,
-                    #[in] BackingPath: *const u16,
+                    #[in] VirtualPath: Windows::Win32::PCWSTR,
+                    #[in] BackingPath: Windows::Win32::PCWSTR,
                     #[in] Flags: CREATE_BIND_LINK_FLAGS,
-                    #[in] ExceptionCount: u32,
-                    #[in] #[opt] #[buffer(ExceptionCount)] ExceptionPaths: *const *const u16,
-                ) -> HRESULT;
+                    #[in] ExceptionCount: Windows::Win32::UINT32,
+                    #[in] #[opt] #[buffer(ExceptionCount)] ExceptionPaths: *const Windows::Win32::PCWSTR,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
-                extern fn RemoveBindLink(#[in] VirtualPath: *const u16) -> HRESULT;
+                extern fn RemoveBindLink(
+                    #[in] VirtualPath: Windows::Win32::PCWSTR,
+                ) -> Windows::Win32::HRESULT;
 
                 // Publicly observed in Microsoft go-winio and hcsshim.
                 #[library("bindfltapi.dll")]
                 extern fn BfSetupFilter(
-                    #[in] #[opt] JobHandle: *mut u8,
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
                     #[in] Flags: BINDFLT_SETUP_FILTER_FLAGS,
-                    #[in] VirtualizationRootPath: *const u16,
-                    #[in] VirtualizationTargetPath: *const u16,
-                    #[in] #[opt] #[buffer(VirtualizationExceptionPathCount)] VirtualizationExceptionPaths: *const *const u16,
-                    #[in] #[opt] VirtualizationExceptionPathCount: u32,
-                ) -> HRESULT;
+                    #[in] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                    #[in] VirtualizationTargetPath: Windows::Win32::LPCWSTR,
+                    #[in] #[opt] #[buffer(VirtualizationExceptionPathCount)] VirtualizationExceptionPaths: *const Windows::Win32::LPCWSTR,
+                    #[in] #[opt] VirtualizationExceptionPathCount: Windows::Win32::ULONG,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfRemoveMapping(
-                    #[in] #[opt] JobHandle: *mut u8,
-                    #[in] VirtualizationRootPath: *const u16,
-                ) -> HRESULT;
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
+                    #[in] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                ) -> Windows::Win32::HRESULT;
 
                 // The source header provides this extended SID-scoped prototype; undocumented.
                 #[library("bindfltapi.dll")]
                 extern fn BfSetupFilterEx(
                     #[in] Flags: BINDFLT_SETUP_FILTER_FLAGS,
-                    #[in] #[opt] JobHandle: *mut u8,
-                    #[in] #[opt] Sid: *mut u8,
-                    #[in] VirtualizationRootPath: *const u16,
-                    #[in] VirtualizationTargetPath: *const u16,
-                    #[in] #[opt] #[buffer(VirtualizationExceptionPathCount)] VirtualizationExceptionPaths: *const *const u16,
-                    #[in] #[opt] VirtualizationExceptionPathCount: u32,
-                ) -> HRESULT;
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
+                    #[in] #[opt] Sid: Windows::Win32::PSID,
+                    #[in] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                    #[in] VirtualizationTargetPath: Windows::Win32::LPCWSTR,
+                    #[in] #[opt] #[buffer(VirtualizationExceptionPathCount)] VirtualizationExceptionPaths: *const Windows::Win32::LPCWSTR,
+                    #[in] #[opt] VirtualizationExceptionPathCount: Windows::Win32::ULONG,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfRemoveMappingEx(
-                    #[in] #[opt] JobHandle: *mut u8,
-                    #[in] #[opt] Sid: *mut u8,
-                    #[in] VirtualizationRootPath: *const u16,
-                ) -> HRESULT;
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
+                    #[in] #[opt] Sid: Windows::Win32::PSID,
+                    #[in] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfGetMappings(
                     #[in] Flags: BINDFLT_GET_MAPPINGS_FLAGS,
-                    #[in] #[opt] JobHandle: *mut u8,
-                    #[in] #[opt] VirtualizationRootPath: *const u16,
-                    #[in] #[opt] Sid: *mut u8,
-                    #[in] #[out] BufferSize: *mut u32,
-                    #[out] #[opt] #[buffer(bytes(*BufferSize))] OutBuffer: *mut u8,
-                ) -> HRESULT;
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
+                    #[in] #[opt] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                    #[in] #[opt] Sid: Windows::Win32::PSID,
+                    #[in] #[out] BufferSize: Windows::Win32::PULONG,
+                    #[out] #[opt] #[buffer(bytes(*BufferSize))] OutBuffer: Windows::Win32::PVOID,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfAttachFilter(
-                    #[in] DosPath: *const u16,
-                    #[out] #[opt] FilterAttached: *mut i32,
-                ) -> HRESULT;
+                    #[in] DosPath: Windows::Win32::PCWSTR,
+                    #[out] #[opt] FilterAttached: Windows::Win32::PBOOL,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfSetupFilterBatched(
-                    #[in] #[opt] JobHandle: *mut u8,
-                    #[in] #[opt] Sid: *mut u8,
-                    #[in] BatchedConfigBuffer: *mut u8,
-                    #[in] BatchedConfigBufferSize: u32,
+                    #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
+                    #[in] #[opt] Sid: Windows::Win32::PSID,
+                    #[in] BatchedConfigBuffer: Windows::Win32::LPVOID,
+                    #[in] BatchedConfigBufferSize: Windows::Win32::ULONG,
                     #[in] Flags: BINDFLT_SETUP_FILTER_FLAGS,
-                    #[in] #[opt] #[buffer(AttachFilterPathCount)] AttachFilterPaths: *const *const u16,
-                    #[in] #[opt] AttachFilterPathCount: u32,
-                ) -> HRESULT;
+                    #[in] #[opt] #[buffer(AttachFilterPathCount)] AttachFilterPaths: *const Windows::Win32::LPCWSTR,
+                    #[in] #[opt] AttachFilterPathCount: Windows::Win32::ULONG,
+                ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
                 extern fn BfGenerateBatchedConfig(
-                    #[in] #[buffer(bytes(VirtualizationConfigSize))] VirtualizationConfig: *const u16,
-                    #[in] VirtualizationConfigSize: u32,
-                    #[out] #[buffer(bytes(*BatchedConfigBufferSize))] BatchedConfigBuffer: *mut u8,
-                    #[in] #[out] BatchedConfigBufferSize: *mut u32,
-                ) -> HRESULT;
+                    #[in] #[buffer(bytes(VirtualizationConfigSize))] VirtualizationConfig: Windows::Win32::LPCWSTR,
+                    #[in] VirtualizationConfigSize: Windows::Win32::ULONG,
+                    #[out] #[buffer(bytes(*BatchedConfigBufferSize))] BatchedConfigBuffer: Windows::Win32::LPVOID,
+                    #[in] #[out] BatchedConfigBufferSize: Windows::Win32::PULONG,
+                ) -> Windows::Win32::HRESULT;
 
                 // IDA analysis of the current bindfltapi.dll recovers an in/out message buffer
                 // and its byte size. The message format itself remains private.
                 #[library("bindfltapi.dll")]
                 extern fn BfConfigureFilter(
-                    #[in] #[out] #[buffer(bytes(BufferSize))] Buffer: *mut u8,
-                    #[in] BufferSize: u32,
-                ) -> HRESULT;
+                    #[in] #[out] #[buffer(bytes(BufferSize))] Buffer: Windows::Win32::PVOID,
+                    #[in] BufferSize: Windows::Win32::ULONG,
+                ) -> Windows::Win32::HRESULT;
 
                 // IDA analysis recovers the two path strings, exception array/count, and output
                 // size/pointer positions. Arg2 and Arg3 remain private message/configuration
                 // values; their meanings and valid values are not established.
                 #[library("bindfltapi.dll")]
                 extern fn BfGenerateMappingConfiguration(
-                    #[in] Flags: u32,
-                    #[in] Arg2: i32,
-                    #[in] Arg3: i32,
-                    #[in] VirtualizationRootPath: *const u16,
-                    #[in] VirtualizationTargetPath: *const u16,
-                    #[in] #[opt] #[buffer(ExceptionPathCount)] ExceptionPaths: *const *const u16,
-                    #[in] ExceptionPathCount: u32,
-                    #[out] ConfigSize: *mut u32,
-                    #[out] ConfigBuffer: *mut *mut u8,
-                ) -> HRESULT;
+                    #[in] Flags: Windows::Win32::ULONG,
+                    #[in] Arg2: Windows::Win32::LONG,
+                    #[in] Arg3: Windows::Win32::LONG,
+                    #[in] VirtualizationRootPath: Windows::Win32::LPCWSTR,
+                    #[in] VirtualizationTargetPath: Windows::Win32::LPCWSTR,
+                    #[in] #[opt] #[buffer(ExceptionPathCount)] ExceptionPaths: *const Windows::Win32::LPCWSTR,
+                    #[in] ExceptionPathCount: Windows::Win32::ULONG,
+                    #[out] ConfigSize: Windows::Win32::PULONG,
+                    #[out] ConfigBuffer: *mut Windows::Win32::PVOID,
+                ) -> Windows::Win32::HRESULT;
 
                 // Reverse-engineered internal call. First two arguments are opaque. The third
                 // is observed as a job handle, and the fourth points at the packed path descriptor.
@@ -186,9 +190,9 @@ mod Windows {
                 extern fn BfTrackWritesFromSilo(
                     #[in] Arg1: usize,
                     #[in] Arg2: usize,
-                    #[in] JobHandle: *mut u8,
+                    #[in] JobHandle: Windows::Win32::HANDLE,
                     #[in] PathDescriptor: *const BIND_FLT_PATH_DESCRIPTOR,
-                ) -> HRESULT;
+                ) -> Windows::Win32::HRESULT;
             }
         }
     }

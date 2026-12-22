@@ -6,6 +6,13 @@ The declarations live in [`metadata/bind.rdl`](metadata/bind.rdl). The build scr
 Microsoft’s `windows-rdl` Reader to compile that file to WinMD, then runs `windows-bindgen` in
 raw `.sys()` mode. The generated module and function imports are re-exported from the crate root.
 
+Types already defined by the `windows-rs` default WinMD are referenced with their full
+`Windows::Win32::...` paths. The RDL does not redeclare aliases such as `PCWSTR`, `HANDLE`,
+`HRESULT`, `GUID`, or `ULONG`; pointer and count fields use the Windows metadata aliases where
+their native meaning is established. `usize` remains only for the two parameters whose meaning
+could not be recovered from the reverse-engineered `BfTrackWritesFromSilo` prototype; enum
+backing types use RDL’s required primitive representation.
+
 ```rust
 use bindfs_sys::{CreateBindLink, CREATE_BIND_LINK_FLAG_MERGED};
 ```

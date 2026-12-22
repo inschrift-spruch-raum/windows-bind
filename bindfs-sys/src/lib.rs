@@ -15,6 +15,7 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
 pub use Windows::Win32::Storage::FileSystem::*;
 
+// windows-bindgen relocates foundational Win32 types such as GUID to the generated root.
 const _: [(); 16] = [(); core::mem::size_of::<GUID>()];
 const _: [(); 8] = [(); core::mem::size_of::<BINDFLT_GET_MAPPINGS_TARGET_ENTRY>()];
 const _: [(); 20] = [(); core::mem::size_of::<BINDFLT_GET_MAPPINGS_ENTRY>()];
