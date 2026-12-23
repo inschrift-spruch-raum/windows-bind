@@ -1,5 +1,5 @@
 [package]
-name = "bindfs-sys"
+name = "windows-bind-sys"
 description = "Raw Windows Bind Link and Bind Filter API imports"
 readme = "README.md"
 version.workspace = true

@@ -1,6 +1,6 @@
 [workspace]
-members = ["bindfs-sys"]
-default-members = [".", "bindfs-sys"]
+members = ["windows-bind-sys"]
+default-members = [".", "windows-bind-sys"]
 resolver = "3"
 
 [workspace.package]
@@ -21,8 +21,8 @@ all = "warn"
 pedantic = "warn"
 
 [package]
-name = "bindfs"
-description = "A user-mode file system framework based on Windows' Bind Link API and Bind Filter API"
+name = "windows-bind"
+description = "Windows Bind Link and Bind Filter API bindings"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

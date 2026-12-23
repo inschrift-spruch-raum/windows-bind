@@ -1,4 +1,4 @@
-# bindfs-sys
+# windows-bind-sys
 
 Raw Rust imports and metadata types for Windows Bind Link / Bind Filter.
 
@@ -14,7 +14,7 @@ could not be recovered from the reverse-engineered `BfTrackWritesFromSilo` proto
 backing types use RDL’s required primitive representation.
 
 ```rust
-use bindfs_sys::{CreateBindLink, CREATE_BIND_LINK_FLAG_MERGED};
+use windows_bind_sys::{CreateBindLink, CREATE_BIND_LINK_FLAG_MERGED};
 ```
 
 These are unsafe imports. The crate statically declares imports from `bindfltapi.dll`; generated

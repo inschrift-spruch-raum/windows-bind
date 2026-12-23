@@ -125,7 +125,7 @@ HRESULT WINAPI BfGenerateBatchedConfig(LPCWSTR config, ULONG configBytes, LPVOID
 - **Nukem9**：[头文件][n-all]列 8 个 `Bf*` 原型（3 个有微软项目调用，5 个仅作第三方原型参考）；[示例][n-example]实际解析并调用的是 setup/remove/get 三个。头文件最后改动于 [2024-01-28][n-date]，[README][n-readme]关于 Bindlink 尚未发布的判断和 DLL 别名表述不适用于本次已核验的 SDK / PE。
 - **charles-cty**：[固定于 2026-08-21 的版本][c-date]，正文重点是 setup/remove/get，[增补][c-exports]已经列全同样的 13 个 DLL 导出。其按卷/silo/SID 查询、合并及写入跟踪是指定构建上的观测，不是 Microsoft 支持声明。正文沿用了 Learn 的 `bindlink.dll` 表述；链接时以 SDK 实物为准。
 
-## 对 bindfs 的建议
+## 对 windows-bind 的建议
 
 全局创建和移除优先用正式 `CreateBindLink` / `RemoveBindLink`，可参考 [Microsoft Rust 投影][rs-create]和[移除绑定][rs-remove]。若必须支持旧系统、silo 或枚举，把 `BfSetupFilter` / `BfRemoveMapping` / `BfGetMappings` 做成显式的兼容后端，逐个按名探测导出；DLL 存在不等于所需功能可用。不要在支持 silo 的操作上静默回退成系统范围映射，也不要把本报告的静态导出结果当作权限、功能或 ABI 稳定性实测。批量、SID 扩展和跟踪入口可保留在清单里，在独立版本测试和确认契约之前不作为稳定公开能力。
 

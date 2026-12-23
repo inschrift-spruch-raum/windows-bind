@@ -111,9 +111,9 @@ Filter 接受未限定符号、完整命名空间、type 或 type member；例�
 
 `.write()` 返回 `bool`，表示输出创建或改变；默认在运行时 `OUT_DIR/bindings.rs`。生成器不会自动打印 `cargo:rerun-if-changed`，调用 `build.rs` 的 crate 必须声明自己读取的 RDL、WinMD、filter 文件依赖。可用 `.write_diff()` 在测试中更新并检查受版本控制的 bindings（package 输出不支持该方法）。[输出行为与 Cargo 注意事项][bindgen-output]。
 
-## 阶段三：接进 Cargo（可直接套用于 bindfs）
+## 阶段三：接进 Cargo（应用到 windows-bind workspace）
 
-在 bindfs 添加 build dependencies；sys 风格还需 runtime `windows-link`：
+本 workspace 把 raw imports 放在 `windows-bind-sys` crate 中；RDL compiler 与 Bindgen 是 build dependencies，sys 风格还需 runtime `windows-link`：
 
 ```toml
 [dependencies]
@@ -124,18 +124,18 @@ windows-rdl = "0.102"
 windows-bindgen = "0.104"
 ```
 
-建立 `metadata/bindfs.rdl`，然后在 `build.rs` 中生成 `.winmd` 和 bindings。RDL Reader 返回 `Result`；Bindgen `write()` 写文件。
+在 `windows-bind-sys` crate 建立 `metadata/bind.rdl`，然后在 `build.rs` 中生成 `.winmd` 和 bindings。RDL Reader 返回 `Result`；Bindgen `write()` 写文件。
 
 ```rust,no_run
 use std::{env, path::PathBuf};
 
 fn main() {
-    println!("cargo:rerun-if-changed=metadata/bindfs.rdl");
+    println!("cargo:rerun-if-changed=metadata/bind.rdl");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    let winmd = out.join("bindfs.winmd");
+    let winmd = out.join("windows-bind.winmd");
 
     windows_rdl::reader()
-        .input("metadata/bindfs.rdl")
+        .input("metadata/bind.rdl")
         .reference_default()
         .output(&winmd)
         .write()
@@ -184,9 +184,9 @@ cargo run -p tool-win32 -- --partial --sdk-imports --sdk-macros
 
 `tool-bindings` 以 `windows-bindgen::bindgen([...])` 针对多个 filter manifest 生成仓库的基础库；`tool-package` 再生成发布用 `windows` 和 `windows-sys` 包。CI 的 `bindgen.yml` 会在 Linux 运行 Bindgen 测试和这两个生成工具，再检查提交产物是否有 diff；`gen.yml` 使用 Windows runner 为 SDK / WDK 抓取工具再生成并检查。也就是说 RDL/metadata 编译与 bindings generation 是多个可独立运行的步骤，不是一个隐式宏阶段。[绑定工具][bindings-tool]；[package generator][package-tool]；[生成 CI][gen-workflow]；[Bindgen CI][bindgen-workflow]。
 
-## 对当前 bindfs 的直接判断
+## 对当前 windows-bind workspace 的直接判断
 
-1. bindfs 的现有 `Cargo.toml` 使用 edition 2024、rust-version `1.100`，高于上述 `1.93` MSRV；当前 crate 还没有依赖或 build script。[当前项目 Cargo.toml](../Cargo.toml)。
+1. `windows-bind` workspace 使用 edition 2024、rust-version `1.100`，高于上述 `1.93` MSRV。根包名为 `windows-bind`，raw FFI 位于 `windows-bind-sys`；后者用 `windows-rdl` 和 `windows-bindgen` 在 build script 中生成 bindings，并依赖 `windows-link`。[workspace Cargo.toml](../Cargo.toml)；[sys package manifest](../windows-bind-sys/Cargo.toml)；[build script](../windows-bind-sys/build.rs)。
 2. 固定的 `windows-rs` commit 下，默认 Win32 RDL 文件列表未包含 `bindlink.rdl`，生成的 `windows-sys` `Windows.Win32.Storage.FileSystem` module 也没有 `CreateBindLink` / `RemoveBindLink`。因此不要预设当前 `windows-default` 已带入这两个 Bind Link 声明；最直接路线是自己维护少量 RDL、用 `windows-rdl` 编译，并把自定义 WinMD 加上 `.input_default()` 喂给 Bindgen。[Win32 RDL 树][rdl-tree]；[生成模块][generated-fs]。
 3. `.sys()` 适合把它做成真实 DLL import 的低层 crate：RDL 用 `#[library("bindfltapi.dll")] extern fn ...`，生成输出由 `windows-link` 的 `link!` 做静态 import。该阶段只生成 Rust 声明和链接标注，不保证导入 DLL 在目标 Windows 存在、不确认 API build availability，也不提供运行时 fallback。若要支持旧 DLL 名或按名字做动态解析，需显式改成外部导入/手写 `LoadLibrary` 等机制，且不能把这种政策委托给 RDL。
 4. 只要需要自定义绑定，最小、易审阅的实现结构是保留 `.rdl` 为声明来源，把中间 `.winmd` 放在 Cargo `OUT_DIR`，在 build script 里对 `.rdl` 发出精确的 rerun 声明，针对函数完整命名空间过滤，继续在调用层处理 `HRESULT`、权限、版本和安全语义。
