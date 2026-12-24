@@ -23,7 +23,7 @@
 | 6 | `BfRemoveMapping` | 8 | B | 按虚拟路径和 job 作用域移除；[go-winio][w-global]传空 job 移除全局映射，[BuildXL 历史绑定][b-abi]接收 job 句柄。 |
 | 7 | `BfRemoveMappingEx` | 12 | C | [第三方声明][n-extra]在移除调用中增加 `PSID`；不能据此承诺所有 SID/作用域组合。 |
 | 8 | `BfSetupFilter` | 24 | B | 创建映射；[go-winio][w-global]使用全局模式，[hcsshim][h-job]使用 silo 模式；另有排除路径参数。 |
-| 9 | `BfSetupFilterBatched` | 28 | C | [第三方声明][n-extra]为批量设置入口，接收 job、SID、配置缓冲区、标志及附加路径列表；未核验批量的事务或回滚语义。 |
+| 9 | `BfSetupFilterBatched` | 28 | C | 第三方头文件给出的最后两个参数顺序与本机 x64 反汇编相反；以当前 DLL 为目标时，flags 后依次是路径计数和路径数组。x86 DLL 未在本机观察到。 |
 | 10 | `BfSetupFilterEx` | 28 | C | [第三方声明][n-extra]给出含 `PSID` 的单映射原型；`flags` 在前，不能直接把它当作在 `BfSetupFilter` 尾部增加一个参数。 |
 | 11 | `BfTrackWritesFromSilo` | 16 | D | [第三方符号研究][c-track]将其识别为 silo 映射的写入跟踪；未核实完整原型或对外的监控/读取契约。 |
 | 12 | `CreateBindLink` | 20 | A | [正式 API][ms-create]：创建系统范围的虚拟路径 → 后备路径映射。 |
@@ -55,14 +55,14 @@ HRESULT WINAPI BfGetMappings(ULONG flags, HANDLE job, LPCWSTR root, PSID sid,
                              PULONG sizeInOut, PBYTE outBuffer);
 ```
 
-下面五条来自 [Nukem9 第三方头文件][n-extra]，与 SDK x86 导入字节数吻合；**未调用验证**。指针可空性、访问权限、配置格式与失败语义不应仅凭这些声明视为稳定契约。
+下面五条来自 [Nukem9 第三方头文件][n-extra]，参数总字节数与 SDK x86 导入表相符；**未调用验证**。本机 x64 IDA 显示 `BfSetupFilterBatched` 的最后两个参数与头文件顺序相反，RDL 采用实际 x64 读取顺序；本机没有 SysWOW64 DLL，x86 该入口暂未执行验证。指针可空性、访问权限、配置格式与失败语义不应仅凭头文件视为稳定契约。
 
 ```c
 HRESULT WINAPI BfAttachFilter(LPCWSTR dosPath, PBOOL filterAttached);
 HRESULT WINAPI BfSetupFilterEx(ULONG flags, HANDLE job, PSID sid, LPCWSTR root,
                                LPCWSTR target, LPCWSTR *exceptions, ULONG exceptionCount);
 HRESULT WINAPI BfSetupFilterBatched(HANDLE job, PSID sid, LPVOID config, ULONG configBytes,
-                                    ULONG flags, LPCWSTR *attachPaths, ULONG attachPathCount);
+                                     ULONG flags, ULONG attachPathCount, LPCWSTR *attachPaths);
 HRESULT WINAPI BfRemoveMappingEx(HANDLE job, PSID sid, LPCWSTR root);
 HRESULT WINAPI BfGenerateBatchedConfig(LPCWSTR config, ULONG configBytes, LPVOID outBuffer,
                                        PULONG outSizeInOut);
@@ -70,7 +70,7 @@ HRESULT WINAPI BfGenerateBatchedConfig(LPCWSTR config, ULONG configBytes, LPVOID
 
 `BfGetMappings` 的 [go-winio 声明][w-decl]列出 `VOLUME=0x1`、`SILO=0x2`、`USER=0x4` 三个模式。第一方直接使用的是 `VOLUME`：job/SID 为空，传卷上一个存在的路径。[charles-cty 的 Server 2025 实验][c-query]另观察到以 silo job 句柄查询及带 SID 的用户查询示例；未证实有一次列出所有卷、所有 silo 或所有 SID 的开关。
 
-本机 `bindfltapi.dll` 的 IDA 反编译进一步恢复了两个 D 级导出的部分调用布局：`BfConfigureFilter` 接收可读写消息缓冲区和 `ULONG` 字节数；`BfGenerateMappingConfiguration` 的第 4、5 参数是根路径和目标路径，第 6、7 参数是例外路径数组及计数，第 8、9 参数是输出大小指针和由函数分配的输出缓冲区指针。前者的私有消息格式，以及后者的前 3 个配置参数（其中第 1 个参与 flags 解析）仍未公开，RDL 只把已恢复的槽位命名，不能据此当作受支持原型。
+本机 `bindfltapi.dll` 的 IDA 反编译进一步恢复了当前 x64 导出的部分调用布局：`BfConfigureFilter` 接收可读写消息缓冲区和 `ULONG` 字节数；`BfGenerateMappingConfiguration` 的第 4、5 参数是根路径和目标路径，第 6、7 参数是例外路径数组及计数，第 8、9 参数是输出大小指针和由函数分配的输出缓冲区指针；其成功分配由 DLL 所导入的 UCRT `_o_free` 配对释放。`BfSetupFilterBatched` 的第 6 参数是路径计数、第 7 参数是路径数组，与固定版本第三方头文件顺序相反。x86 link probe 的 import `_o_free` 与 SysWOW64 UCRT export 相符，但本机缺少 x86 Bind DLL；因此该 Batched root wrapper 在 x86 返回 `E_NOTIMPL`。配置消息语义、其他 private ABI 版本稳定性仍未证实；RDL 命名的是已观察槽位，不代表受支持的公共原型。Safe root wrapper 对所有路径、数组和消息大小另设保守上限。
 
 [go-winio 布局][w-layout]使用 12 字节响应头（`Size`、`Status`、`MappingCount`）、20 字节映射项（虚拟根长度/偏移、Flags、目标数、目标表偏移）、8 字节目标项（长度和偏移），字段为 32 位小端，路径数据按 UTF-16LE 读取。[Nukem9 的布局][n-layout]把 `Status` 当作 `NTSTATUS`；解析时分别校验外层返回值、响应头状态及所有计数/偏移/长度，不能把固定分配 256 KiB 当成协议上限，也不要假设空缓冲区探测对所有构建有效。
 

@@ -33,10 +33,14 @@ IDA analysis of the current x64 `bindfltapi.dll` recovers the `BfConfigureFilter
 and size positions, and recovers the root path, target path, exception array/count, output size,
 and output pointer positions for `BfGenerateMappingConfiguration`. The private message/configuration
 semantics remain undocumented: `BfGenerateMappingConfiguration` keeps two integer arguments opaque,
-and these functions must not be called as supported APIs. `BfTrackWritesFromSilo` is also internal:
-its first two slots are opaque, and its observed job-handle and path-descriptor arguments do not
-amount to a supported public contract. These declarations should remain isolated from safe wrappers
-until a target-specific prototype is established.
+and these functions must not be treated as supported Windows APIs. For the inspected build,
+`BfTrackWritesFromSilo` takes a path in its first slot, leaves the second slot unused, and forwards
+a job handle and pointer-sized packed descriptor to its private request. This observation is not a
+stable public contract.
+
+The `windows-bind-sys` crate remains the direct unsafe ABI layer. The root `windows-bind` crate's `raw` module exposes a safe public wrapper for all 13 imports. It uses Windows types such as `HSTRING`, borrowed `HANDLE`, `BOOL`, HRESULT-backed `Result`, flags, and owned native buffers; wrappers do not accept raw `PSID` or arbitrary pointer-sized arguments. Extended SID operations are restricted to null-SID call patterns, mapping queries are restricted to the observed VOLUME mode and exactly 256 KiB aligned output, and batch setup accepts only an owned value produced by the batch generator. These are Rust-safe constrained interfaces, not a claim that private prototypes are documented or stable.
+
+IDA analysis of the inspected x64 `bindfltapi.dll` shows `BfGenerateMappingConfiguration` returns a buffer built with the DLL's imported UCRT `malloc`, while the same DLL imports the paired `api-ms-win-crt-private-l1-1-0!_o_free`. The root wrapper owns this allocation in `MappingConfiguration` and calls that matching API-set deallocator in `Drop`; it does not guess `LocalFree`, `HeapFree`, or `Vec::from_raw_parts`. An i686 link probe imports `_o_free`, matching the local SysWOW64 UCRT export, but the x86 Bind DLL is absent, so its allocator provenance remains unverified. The direct sys declarations remain unsafe for callers that need the raw ABI outside the root wrapper's constrained interface.
 
 The WDK `VETO_BINDING_ECP_CONTEXT` and `GUID_ECP_TYPE_VETO_BINDING` are included as metadata
 types for minifilter integration. They are not imports from `bindfltapi.dll` and do not create a

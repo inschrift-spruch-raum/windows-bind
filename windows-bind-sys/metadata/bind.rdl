@@ -59,11 +59,11 @@ mod Windows {
                     Entries: [BINDFLT_GET_MAPPINGS_ENTRY; 0],
                 }
 
-                // The internal TrackWritesFromSilo descriptor is observed as two 32-bit
-                // offset/byte-length fields. It is not a documented Windows contract.
+                // Internal request descriptor: a 32-bit offset followed by a 16-bit byte length.
+                // The containing native layout is 8 bytes; the final two bytes are padding.
                 struct BIND_FLT_PATH_DESCRIPTOR {
                     Offset: Windows::Win32::ULONG,
-                    LengthBytes: Windows::Win32::ULONG,
+                    LengthBytes: Windows::Win32::USHORT,
                 }
 
                 // WDK-only minifilter callback context; not a user-mode DLL export.
@@ -141,6 +141,8 @@ mod Windows {
                     #[out] #[opt] FilterAttached: Windows::Win32::PBOOL,
                 ) -> Windows::Win32::HRESULT;
 
+                // IDA of the current x64 export reads the sixth argument as the path count and
+                // the seventh as the path-array pointer; this differs from some third-party headers.
                 #[library("bindfltapi.dll")]
                 extern fn BfSetupFilterBatched(
                     #[in] #[opt] JobHandle: Windows::Win32::HANDLE,
@@ -148,8 +150,8 @@ mod Windows {
                     #[in] BatchedConfigBuffer: Windows::Win32::LPVOID,
                     #[in] BatchedConfigBufferSize: Windows::Win32::ULONG,
                     #[in] Flags: BINDFLT_SETUP_FILTER_FLAGS,
-                    #[in] #[opt] #[buffer(AttachFilterPathCount)] AttachFilterPaths: *const Windows::Win32::LPCWSTR,
                     #[in] #[opt] AttachFilterPathCount: Windows::Win32::ULONG,
+                    #[in] #[opt] #[buffer(AttachFilterPathCount)] AttachFilterPaths: *const Windows::Win32::LPCWSTR,
                 ) -> Windows::Win32::HRESULT;
 
                 #[library("bindfltapi.dll")]
@@ -184,14 +186,14 @@ mod Windows {
                     #[out] ConfigBuffer: *mut Windows::Win32::PVOID,
                 ) -> Windows::Win32::HRESULT;
 
-                // Reverse-engineered internal call. First two arguments are opaque. The third
-                // is observed as a job handle, and the fourth points at the packed path descriptor.
+                // Reverse-engineered internal call. The first slot is passed as a path; the
+                // second is unused by the inspected build. The final slot carries packed data.
                 #[library("bindfltapi.dll")]
                 extern fn BfTrackWritesFromSilo(
-                    #[in] Arg1: usize,
+                    #[in] Path: Windows::Win32::PCWSTR,
                     #[in] Arg2: usize,
                     #[in] JobHandle: Windows::Win32::HANDLE,
-                    #[in] PathDescriptor: *const BIND_FLT_PATH_DESCRIPTOR,
+                    #[in] PathDescriptor: usize,
                 ) -> Windows::Win32::HRESULT;
             }
         }
