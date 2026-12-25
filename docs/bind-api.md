@@ -127,7 +127,7 @@ HRESULT WINAPI BfGenerateBatchedConfig(LPCWSTR config, ULONG configBytes, LPVOID
 
 ## 对 windows-bind 的建议
 
-全局创建和移除优先用正式 `CreateBindLink` / `RemoveBindLink`，可参考 [Microsoft Rust 投影][rs-create]和[移除绑定][rs-remove]。若必须支持旧系统、silo 或枚举，把 `BfSetupFilter` / `BfRemoveMapping` / `BfGetMappings` 做成显式的兼容后端，逐个按名探测导出；DLL 存在不等于所需功能可用。不要在支持 silo 的操作上静默回退成系统范围映射，也不要把本报告的静态导出结果当作权限、功能或 ABI 稳定性实测。批量、SID 扩展和跟踪入口可保留在清单里，在独立版本测试和确认契约之前不作为稳定公开能力。
+全局创建和移除优先用正式 `CreateBindLink` / `RemoveBindLink`，可参考 [Microsoft Rust 投影][rs-create]和[移除绑定][rs-remove]。若必须支持旧系统、silo 或枚举，应逐个按名探测导出；DLL 存在不等于所需功能可用。不要在支持 silo 的操作上静默回退成系统范围映射，也不要把本报告的静态导出结果当作权限、功能或 ABI 稳定性实测。仓库的 `raw` 模块与 crate 根 Safe Rust 接口都提供 13 项调用入口，但批量、SID 扩展和跟踪入口仍是受限的私有 ABI 包装，不代表稳定公开能力。
 
 [ms-header]: https://learn.microsoft.com/en-us/windows/win32/api/bindlink/
 [ms-create]: https://learn.microsoft.com/en-us/windows/win32/api/bindlink/nf-bindlink-createbindlink

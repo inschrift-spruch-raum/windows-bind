@@ -1,7 +1,17 @@
 //! Safe raw wrappers for the Windows Bind Link and Bind Filter exports.
 //!
-//! The wrappers use Windows string, handle, and HRESULT types while keeping native pointers
-//! private. Only the [`raw`] module is available on Windows targets.
+//! The [`raw`] module uses Windows-native strings, handles, and HRESULTs. Safe Rust functions and
+//! types are exported from this crate's root and accept standard paths and values.
 
 #[cfg(windows)]
 pub mod raw;
+
+#[cfg(windows)]
+mod func;
+#[cfg(windows)]
+mod types;
+
+#[cfg(windows)]
+pub use func::*;
+#[cfg(windows)]
+pub use types::*;
