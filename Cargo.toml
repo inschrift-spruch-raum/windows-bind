@@ -15,6 +15,9 @@ publish = true
 windows-bindgen = "=0.104.0"
 windows-link = "=0.101.0"
 windows-rdl = "=0.102.0"
+windows-core = "=0.101.0"
+windows-strings = "=0.101.0"
+windows-result = "=0.101.0"
 
 [workspace.lints.clippy]
 all = "warn"
@@ -23,6 +26,7 @@ pedantic = "warn"
 [package]
 name = "windows-bind"
 description = "Windows Bind Link and Bind Filter API bindings"
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -34,3 +38,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+windows-bind-sys = { path = "windows-bind-sys", version = "0.1.0" }
+windows-core.workspace = true
+windows-link.workspace = true
+windows-result.workspace = true
+windows-strings.workspace = true

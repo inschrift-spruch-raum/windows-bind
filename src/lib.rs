@@ -1,14 +1,7 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Safe raw wrappers for the Windows Bind Link and Bind Filter exports.
+//!
+//! The wrappers use Windows string, handle, and HRESULT types while keeping native pointers
+//! private. Only the [`raw`] module is available on Windows targets.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+#[cfg(windows)]
+pub mod raw;
